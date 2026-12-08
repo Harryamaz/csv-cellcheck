@@ -9,7 +9,9 @@ from tempfile import TemporaryDirectory
 
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
-from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+
+# XML 1.0 forbids these code points even in otherwise valid UTF-8 input.
+INVALID_XML_TEXT = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 
 
 def risk(value):
@@ -42,7 +44,7 @@ def run(source, delimiter, destination):
                             count += 1
                             print(f"row {row}, column {column}: {reason}")
                         if book:
-                            if len(value.encode("utf-16-le")) // 2 > 32767 or ILLEGAL_CHARACTERS_RE.search(value):
+                            if len(value.encode("utf-16-le")) // 2 > 32767 or INVALID_XML_TEXT.search(value):
                                 raise ValueError(f"cell at row {row}, column {column} cannot be stored losslessly")
                             cell = WriteOnlyCell(sheet, value=value)
                             cell.data_type = "s"

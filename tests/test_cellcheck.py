@@ -38,3 +38,14 @@ class CellCheckTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 run(source, ",", target)
             self.assertFalse(target.exists())
+
+    def test_rejects_xml_noncharacters_before_publishing_workbook(self):
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp) / "input.csv"
+            target = source.with_suffix(".xlsx")
+            for character in ("\ufffe", "\uffff"):
+                with self.subTest(character=repr(character)):
+                    source.write_text(f"header,ref\nok,ID{character}42\n", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "row 2, column 2"):
+                        run(source, ",", target)
+                    self.assertFalse(target.exists())
